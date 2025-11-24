@@ -3,6 +3,7 @@ services:
   - type: worker
     name: solmemehunterpro
     env: python
+    start : python cloud_main.py
     buildCommand: pip install -r requirements.txt
     startCommand: python cloud_main.py
     envVars:
