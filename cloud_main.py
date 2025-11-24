@@ -1,29 +1,41 @@
-# cloud_main.py
-import os
-import requests
-import time
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-CHAT_ID = os.getenv("CHAT_ID")
-BIRDEYE_API_KEY = os.getenv("BIRDEYE_API_KEY")
+        import os, time, requests
+        from datetime import datetime
 
-def send_alert(msg: str):
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    requests.post(url, data={"chat_id": CHAT_ID, "text": msg})
+        TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+        CHAT_ID = os.getenv("CHAT_ID")
+        BIRDEYE_API_KEY = os.getenv("BIRDEYE_API_KEY")
 
-def check_whales():
-    url = "https://public-api.birdeye.so/defi/txs/v1?chain=solana&limit=50"
-    headers = {"X-API-KEY": BIRDEYE_API_KEY}
-    r = requests.get(url, headers=headers)
-    data = r.json().get("data", {}).get("items", [])
-    for tx in data:
-        amount = tx.get("volumeUsd", 0)
-        if amount > 500 * 170:
-            send_alert(f"🐋 Whale transaction detected: {amount:.2f}$")
-            time.sleep(1)
+        BIRDEYE_API = "https://public-api.birdeye.so/public/defi/tokenlist"
+        HEADERS = {"X-API-KEY": BIRDEYE_API_KEY}
 
-if name == "__main__":
-    send_alert("🚀 SolMemeHunterPro Cloud Bot is running.")
-    while True:
-        check_whales()
-        time.sleep(60)
+        def send_telegram(msg):
+            url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+            payload = {"chat_id": CHAT_ID, "text": msg, "parse_mode": "HTML"}
+            try:
+                requests.post(url, data=payload)
+            except Exception as e:
+                print("Telegram error:", e)
+
+        def check_new_memecoins():
+            try:
+                res = requests.get(BIRDEYE_API, headers=HEADERS, timeout=10)
+                data = res.json().get('data', [])
+                new_tokens = [t for t in data if t.get('symbol') and 'dog' in t['symbol'].lower()]
+                for token in new_tokens[:5]:  # نمونه تا ۵ توکن جدید
+                    name = token.get('name', '')
+                    symbol = token.get('symbol', '')
+                    addr = token.get('address', '')
+                    msg = f"🚀 New Solana MemeCoin detected!
+Name: {name}
+Symbol: {symbol}
+Address: {addr}"
+                    send_telegram(msg)
+            except Exception as e:
+                print("Birdeye error:", e)
+
+        if __name__ == "__main__":
+            send_telegram("✅ SolMemeHunterPro Cloud Bot is now active!")
+            while True:
+                check_new_memecoins()
+                time.sleep(300)
